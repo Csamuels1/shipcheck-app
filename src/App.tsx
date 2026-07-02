@@ -83,6 +83,7 @@ type Project = {
   weeklyAvailableHours: number
   baselineLockedAt: string
   teamSize: number
+  shippedAt: string
   currentStreak: number
   longestStreak: number
 }
@@ -182,6 +183,7 @@ const appRouteViewMap: Record<string, ViewKey> = {
   '/app/reports': 'reports',
   '/app/pricing': 'pricing',
   '/app/settings': 'settings',
+  '/app/shipped': 'shipped',
 }
 
 const appViewPathMap: Partial<Record<ViewKey, string>> = {
@@ -192,6 +194,7 @@ const appViewPathMap: Partial<Record<ViewKey, string>> = {
   reports: '/app/reports',
   pricing: '/app/pricing',
   settings: '/app/settings',
+  shipped: '/app/shipped',
 }
 
 const today = new Date()
@@ -264,6 +267,7 @@ const seedData: AppData = {
       weeklyAvailableHours: 18,
       baselineLockedAt: '2026-05-20',
       teamSize: 1,
+      shippedAt: '',
       currentStreak: 0,
       longestStreak: 0,
     },
@@ -278,6 +282,7 @@ const seedData: AppData = {
       weeklyAvailableHours: 10,
       baselineLockedAt: isoToday,
       teamSize: 3,
+      shippedAt: '',
       currentStreak: 0,
       longestStreak: 0,
     },
@@ -414,6 +419,7 @@ function loadData(): AppData {
           ...project,
           currentStreak: project.currentStreak ?? 0,
           longestStreak: project.longestStreak ?? 0,
+          shippedAt: project.shippedAt ?? '',
         })),
         scopeItems: (parsed.scopeItems ?? []).map((item) => ({
           ...item,
@@ -442,7 +448,14 @@ function loadData(): AppData {
           ...seedData.billing,
           ...parsed.billing,
         },
-        projects: [{ ...parsed.project, currentStreak: parsed.project.currentStreak ?? 0, longestStreak: parsed.project.longestStreak ?? 0 }],
+        projects: [
+          {
+            ...parsed.project,
+            currentStreak: parsed.project.currentStreak ?? 0,
+            longestStreak: parsed.project.longestStreak ?? 0,
+            shippedAt: parsed.project.shippedAt ?? '',
+          },
+        ],
         activeProjectId: parsed.project.id,
         scopeItems: (parsed.scopeItems ?? []).map((item) => ({
           ...item,
@@ -553,6 +566,16 @@ function getUserInitial(user: User) {
   return (user.name.trim()[0] || user.email.trim()[0] || 'S').toUpperCase()
 }
 
+function DateFacts({ forecastDate, targetDate }: { forecastDate: Date; targetDate: string }) {
+  return (
+    <div className="date-facts">
+      <span>Today: {formatDate(isoToday)}</span>
+      <span>Target launch: {formatDate(targetDate)}</span>
+      <span>Forecast launch: {formatDate(forecastDate)}</span>
+    </div>
+  )
+}
+
 function createBlankProject(name: string, type: ProjectType, weeklyAvailableHours = 10): Project {
   return {
     id: uid('project'),
@@ -565,6 +588,7 @@ function createBlankProject(name: string, type: ProjectType, weeklyAvailableHour
     weeklyAvailableHours,
     baselineLockedAt: isoToday,
     teamSize: 1,
+    shippedAt: '',
     currentStreak: 0,
     longestStreak: 0,
   }
@@ -606,6 +630,7 @@ function mapProjectFromDb(row: Record<string, unknown>): Project {
     weeklyAvailableHours: Number(row.weekly_available_hours ?? 10),
     baselineLockedAt: String(row.baseline_locked_at ?? isoToday),
     teamSize: Number(row.team_size ?? 1),
+    shippedAt: row.shipped_at ? String(row.shipped_at).slice(0, 10) : '',
     currentStreak: Number(row.current_streak ?? 0),
     longestStreak: Number(row.longest_streak ?? 0),
   }
@@ -749,6 +774,7 @@ async function saveRemoteWorkspace(data: AppData, userId: string) {
     weekly_available_hours: project.weeklyAvailableHours,
     baseline_locked_at: project.baselineLockedAt,
     team_size: project.teamSize,
+    shipped_at: project.shippedAt || null,
     current_streak: project.currentStreak,
     longest_streak: project.longestStreak,
     updated_at: updatedAt,
@@ -873,6 +899,7 @@ function App() {
   const [forecastPulsing, setForecastPulsing] = useState(false)
   const [streakCelebration, setStreakCelebration] = useState(0)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [isBooting, setIsBooting] = useState(true)
   const [currentPath, setCurrentPath] = useState(window.location.pathname)
   const [authNotice, setAuthNotice] = useState(() => {
@@ -890,6 +917,15 @@ function App() {
   const navigateTo = (path: string) => {
     window.history.pushState({}, '', path)
     setCurrentPath(path)
+  }
+
+  const navigateToView = (nextView: ViewKey) => {
+    setView(nextView)
+    const nextPath = appViewPathMap[nextView]
+    if (nextPath) navigateTo(nextPath)
+    setSidebarOpen(false)
+    setQuickLogSheetOpen(false)
+    setUserMenuOpen(false)
   }
 
   const navigateToLoginWithNotice = (message: string) => {
@@ -1032,9 +1068,16 @@ function App() {
     if (!auth.configured || !auth.user || auth.isPasswordRecovery || !remoteHydrated || !data.onboarded) return
 
     const timer = window.setTimeout(() => {
-      saveRemoteWorkspace(data, auth.user!.id).catch((error: unknown) => {
-        setDataError(error instanceof Error ? error.message : 'ShipCheck could not save your workspace data.')
-      })
+      setSaveStatus('saving')
+      saveRemoteWorkspace(data, auth.user!.id)
+        .then(() => {
+          setSaveStatus('saved')
+          window.setTimeout(() => setSaveStatus('idle'), 1800)
+        })
+        .catch((error: unknown) => {
+          setDataError(error instanceof Error ? error.message : 'ShipCheck could not save your workspace data.')
+          setSaveStatus('error')
+        })
     }, 500)
 
     return () => window.clearTimeout(timer)
@@ -1074,7 +1117,15 @@ function App() {
     const forecastDate = calculateForecastDate(activeProject, activeScopeItems, activeLogs)
     const driftDays = daysBetween(activeProject.targetLaunchDate, forecastDate.toISOString().slice(0, 10))
     const launchStatus =
-      remainingShipHours === 0 ? 'Ready' : driftDays <= 0 ? 'On Track' : driftDays <= 14 ? 'At Risk' : 'Slipping'
+      activeProject.status === 'Shipped'
+        ? 'Shipped'
+        : remainingShipHours === 0
+          ? 'Ready'
+          : driftDays <= 0
+            ? 'On Track'
+            : driftDays <= 14
+              ? 'At Risk'
+              : 'Slipping'
     const addedItems = activeScopeItems.filter((item) => !item.existedAtBaseline)
     const addedHours = addedItems.reduce((sum, item) => sum + item.estimateHours, 0)
     const baselineScopeHours = activeScopeItems
@@ -1474,9 +1525,13 @@ function App() {
     setBillingPlanLoading(planName)
     setBillingStatus('')
 
+    const controller = new AbortController()
+    const timeoutId = window.setTimeout(() => controller.abort(), 12000)
+
     try {
       const response = await fetch('/api/create-creem-checkout', {
         method: 'POST',
+        signal: controller.signal,
         headers: {
           Authorization: `Bearer ${auth.session.access_token}`,
           'Content-Type': 'application/json',
@@ -1487,20 +1542,25 @@ function App() {
       if (!response.ok || !result.checkoutUrl) throw new Error(result.error || 'ShipCheck could not start Creem checkout.')
       window.location.href = result.checkoutUrl
     } catch (error) {
-      setBillingStatus(error instanceof Error ? error.message : 'ShipCheck could not start Creem checkout.')
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        setBillingStatus('Checkout is taking too long. Try again or contact support.')
+      } else {
+        setBillingStatus(error instanceof Error ? error.message : 'ShipCheck could not start Creem checkout.')
+      }
     } finally {
+      window.clearTimeout(timeoutId)
       setBillingPlanLoading('')
     }
   }
 
   const manageBilling = () => {
     setBillingStatus('Creem billing management is not connected yet. Choose a plan here or contact support for subscription changes.')
-    setView('pricing')
+    navigateToView('pricing')
   }
 
   const markProjectShipped = () => {
-    setProject({ status: 'Shipped' })
-    setView('shipped')
+    setProject({ status: 'Shipped', shippedAt: isoToday })
+    navigateToView('shipped')
   }
 
   const resetDemo = () => {
@@ -1682,9 +1742,7 @@ function App() {
                 className={view === item.key ? 'active' : ''}
                 type="button"
                 onClick={() => {
-                  setView(item.key as ViewKey)
-                  navigateTo(appViewPathMap[item.key as ViewKey] ?? '/app/dashboard')
-                  setSidebarOpen(false)
+                  navigateToView(item.key as ViewKey)
                 }}
               >
                 <Icon size={18} />
@@ -1734,8 +1792,7 @@ function App() {
                 className="upgrade-link"
                 type="button"
                 onClick={() => {
-                  setView('pricing')
-                  navigateTo('/app/pricing')
+                  navigateToView('pricing')
                 }}
               >
                 Upgrade Plan
@@ -1762,8 +1819,7 @@ function App() {
               className="help-link"
               type="button"
               onClick={() => {
-                setView('settings')
-                navigateTo('/app/settings')
+                navigateToView('settings')
               }}
             >
               <Settings size={15} />
@@ -1795,13 +1851,21 @@ function App() {
           </div>
           <div className="topbar-actions">
             <StatusPill status={metrics.launchStatus} />
-            <span className="forecast-date-mini">{formatDate(metrics.forecastDate)}</span>
+            <span className="forecast-date-mini">
+              {activeProject.status === 'Shipped'
+                ? `Shipped: ${formatDate(activeProject.shippedAt || isoToday)}`
+                : `Forecast: ${formatDate(metrics.forecastDate)}`}
+            </span>
+            {saveStatus !== 'idle' && (
+              <span className={`save-status ${saveStatus}`}>
+                {saveStatus === 'saving' ? 'Saving...' : saveStatus === 'saved' ? 'Saved' : 'Could not save changes. Try again.'}
+              </span>
+            )}
             <button
               className="button secondary"
               type="button"
               onClick={() => {
-                setView('logs')
-                navigateTo('/app/logs')
+                navigateToView('logs')
               }}
             >
               <Plus size={16} />
@@ -1826,9 +1890,7 @@ function App() {
                     type="button"
                     role="menuitem"
                     onClick={() => {
-                      setView('settings')
-                      navigateTo('/app/settings')
-                      setUserMenuOpen(false)
+                      navigateToView('settings')
                     }}
                   >
                     <Settings size={15} />
@@ -1838,9 +1900,7 @@ function App() {
                     type="button"
                     role="menuitem"
                     onClick={() => {
-                      setView('pricing')
-                      navigateTo('/app/pricing')
-                      setUserMenuOpen(false)
+                      navigateToView('pricing')
                     }}
                   >
                     <CreditCard size={15} />
@@ -1870,8 +1930,7 @@ function App() {
               className={view === item.key ? 'active' : ''}
               type="button"
               onClick={() => {
-                setView(item.key as ViewKey)
-                navigateTo(appViewPathMap[item.key as ViewKey] ?? '/app/dashboard')
+                navigateToView(item.key as ViewKey)
               }}
             >
               {item.label}
@@ -1911,7 +1970,12 @@ function App() {
             scopeItems={data.scopeItems}
             logs={data.logs}
             setActiveProjectId={setActiveProjectId}
-            setView={setView}
+            setView={navigateToView}
+            newProjectDraft={newProjectDraft}
+            setNewProjectDraft={setNewProjectDraft}
+            createProject={createProject}
+            projectFormError={projectFormError}
+            clearProjectFormError={() => setProjectFormError('')}
           />
         )}
 
@@ -1965,7 +2029,7 @@ function App() {
           <ReportsView
             project={activeProject}
             metrics={metrics}
-            setView={setView}
+            setView={navigateToView}
             emailReportStatus={emailReportStatus}
             emailReportSending={emailReportSending}
             sendReportEmail={sendReportEmail}
@@ -1978,9 +2042,9 @@ function App() {
             project={activeProject}
             metrics={metrics}
             logCount={activeLogs.length}
-            setView={setView}
+            setView={navigateToView}
             startNewProject={() => {
-              setView('projects')
+              navigateToView('projects')
             }}
           />
         )}
@@ -2009,7 +2073,7 @@ function App() {
             billing={data.billing}
             trialDaysLeft={trialDaysLeft}
             trialExpiryDate={trialExpiryDate}
-            setView={setView}
+            setView={navigateToView}
             manageBilling={manageBilling}
             handleLogout={handleLogout}
           />
@@ -2524,7 +2588,11 @@ function ProjectsView({
   scopeItems,
   logs,
   setActiveProjectId,
-  setView,
+  newProjectDraft,
+  setNewProjectDraft,
+  createProject,
+  projectFormError,
+  clearProjectFormError,
 }: {
   projects: Project[]
   activeProjectId: string
@@ -2532,30 +2600,86 @@ function ProjectsView({
   logs: BuildLog[]
   setActiveProjectId: (projectId: string) => void
   setView: (view: ViewKey) => void
+  newProjectDraft: { name: string; type: ProjectType; weeklyAvailableHours: number }
+  setNewProjectDraft: (draft: { name: string; type: ProjectType; weeklyAvailableHours: number }) => void
+  createProject: () => void
+  projectFormError: string
+  clearProjectFormError: () => void
 }) {
+  const createProjectPanel = (
+    <div className="projects-create-panel">
+      <div>
+        <span className="eyebrow">Create project</span>
+        <h3>Start another launch tracker</h3>
+        <p>Set the project name, type, and weekly capacity. ShipCheck will forecast from the first scope you add.</p>
+      </div>
+      <div className="projects-create-grid">
+        <label>
+          Project name
+          <input
+            value={newProjectDraft.name}
+            placeholder="Client portal QA"
+            onChange={(event) => {
+              setNewProjectDraft({ ...newProjectDraft, name: event.target.value })
+              clearProjectFormError()
+            }}
+          />
+        </label>
+        <label>
+          Project type
+          <select value={newProjectDraft.type} onChange={(event) => setNewProjectDraft({ ...newProjectDraft, type: event.target.value as ProjectType })}>
+            <option>MVP/Product</option>
+            <option>Client Project</option>
+            <option>Internal Project</option>
+            <option>Creator Project</option>
+            <option>Other</option>
+          </select>
+        </label>
+        <label>
+          Available hours / week
+          <input
+            type="number"
+            min="1"
+            value={newProjectDraft.weeklyAvailableHours}
+            onChange={(event) => setNewProjectDraft({ ...newProjectDraft, weeklyAvailableHours: Number(event.target.value) })}
+          />
+        </label>
+      </div>
+      {projectFormError && <InlineError message={projectFormError} actionLabel="Edit details" onAction={clearProjectFormError} />}
+      <button className="button primary" type="button" onClick={createProject}>
+        <FolderPlus size={16} />
+        Create project
+      </button>
+    </div>
+  )
+
   if (projects.length === 0) {
     return (
-      <EmptyState
-        icon={FolderPlus}
-        title="Create your first project to start tracking scope and forecasting your launch."
-        body="A project gives ShipCheck enough structure to estimate launch risk and scope drift."
-        action={
-          <button className="button primary" type="button" onClick={() => setView('dashboard')}>
-            Create project
-          </button>
-        }
-      />
+      <section className="page-stack projects-layout">
+        <EmptyState
+          icon={FolderPlus}
+          title="Create your first project to start tracking scope and forecasting your launch."
+          body="A project gives ShipCheck enough structure to estimate launch risk and scope drift."
+          action={
+            <button className="button primary" type="button" onClick={createProject}>
+              Create project
+            </button>
+          }
+        />
+        {createProjectPanel}
+      </section>
     )
   }
 
   return (
-    <section className="page-stack">
+    <section className="page-stack projects-layout">
       <div className="section-header">
         <div>
           <span className="eyebrow">Projects</span>
           <h2>Launch portfolio</h2>
         </div>
       </div>
+      {createProjectPanel}
       <div className="project-card-grid">
         {projects.map((project) => {
           const projectScope = scopeItems.filter((item) => item.projectId === project.id && item.column === 'ship')
@@ -2563,6 +2687,10 @@ function ProjectsView({
           const done = projectScope.filter((item) => item.status === 'done').reduce((sum, item) => sum + item.estimateHours, 0)
           const percent = total > 0 ? (done / total) * 100 : 0
           const days = getDaysUntil(project.targetLaunchDate)
+          const timelineLabel =
+            project.status === 'Shipped'
+              ? `Shipped: ${formatDate(project.shippedAt || isoToday)}`
+              : `Target launch: ${formatDate(project.targetLaunchDate)} - ${days >= 0 ? `${days} days left` : `${Math.abs(days)} days overdue`}`
           return (
             <button
               className={`project-card ${project.id === activeProjectId ? 'active' : ''}`}
@@ -2575,9 +2703,9 @@ function ProjectsView({
                 <StatusPill status={project.status} />
               </div>
               <span className="scope-meta-badge">{project.type}</span>
-              <p>{formatDate(project.targetLaunchDate)} · {days >= 0 ? `${days} days left` : `${Math.abs(days)} days overdue`}</p>
+              <p className="project-date-label">{timelineLabel}</p>
               <ProgressBar value={percent} />
-              <small>{done}h of {total}h Ship scope complete · {logs.filter((log) => log.projectId === project.id).length} logs</small>
+              <small>{done}h of {total}h Ship scope complete - {logs.filter((log) => log.projectId === project.id).length} logs</small>
             </button>
           )
         })}
@@ -2751,19 +2879,29 @@ function Dashboard({
 
       <div className={`forecast-panel ${metrics.launchStatus === 'Slipping' ? 'slipping' : ''} ${forecastPulsing ? 'forecast-pulse' : ''}`}>
         <div>
-          <span className="eyebrow">Launch forecast</span>
+          <span className="eyebrow">{project.status === 'Shipped' ? 'Final ship status' : 'Forecast launch date'}</span>
           <h2>
-            <AnimatedForecastDate date={metrics.forecastDate} />
+            {project.status === 'Shipped' ? formatDate(project.shippedAt || isoToday) : <AnimatedForecastDate date={metrics.forecastDate} />}
           </h2>
-          <p className="forecast-days">{daysUntilForecast >= 0 ? `${daysUntilForecast} days until forecast launch` : `${Math.abs(daysUntilForecast)} days past forecast launch`}</p>
+          <p className="forecast-days">
+            {project.status === 'Shipped'
+              ? 'This project is shipped. Forecasting is now final reporting.'
+              : daysUntilForecast >= 0
+                ? `${daysUntilForecast} days until forecast launch`
+                : `${Math.abs(daysUntilForecast)} days past forecast launch`}
+          </p>
           <StatusPill status={metrics.launchStatus} />
           <ProgressBar value={completedPercent} />
           <p>
-            Target is {formatDate(project.targetLaunchDate)}.{' '}
-            {metrics.driftDays <= 0
-              ? 'The current scope fits the target timeline.'
-              : `Current forecast is ${metrics.driftDays} days after target.`}
+            {project.status === 'Shipped'
+              ? `Shipped on ${formatDate(project.shippedAt || isoToday)}. Target launch was ${formatDate(project.targetLaunchDate)}.`
+              : `Estimated from remaining Ship scope and current velocity. ${
+                  metrics.driftDays <= 0
+                    ? 'The current scope fits the target timeline.'
+                    : `Current forecast is ${metrics.driftDays} days after target.`
+                }`}
           </p>
+          <DateFacts forecastDate={metrics.forecastDate} targetDate={project.targetLaunchDate} />
           <span className="forecast-confidence">{metrics.forecastConfidence} confidence forecast</span>
         </div>
       </div>
@@ -3183,28 +3321,55 @@ function ScopeView({
                       <button className="button tiny" type="button" onClick={() => rankItem(item.id, 'down')}>
                         Move down
                       </button>
-                      <select value={item.column} aria-label="Move item" onChange={(event) => updateItem(item.id, { column: event.target.value as ColumnKey })}>
-                        <option value="ship">Ship</option>
-                        <option value="later">Later</option>
-                        <option value="cut">Cut</option>
-                      </select>
-                      <select value={item.status} aria-label="Item status" onChange={(event) => updateItem(item.id, { status: event.target.value as ItemStatus })}>
-                        <option value="not-started">Not Started</option>
-                        <option value="in-progress">In Progress</option>
-                        <option value="done">Done</option>
-                      </select>
-                      <input
-                        type="number"
-                        min="0"
-                        aria-label="Edit estimated hours"
-                        value={item.estimateHours}
-                        onChange={(event) => updateItem(item.id, { estimateHours: Number(event.target.value) })}
-                      />
-                      <select value={item.confidence} aria-label="Edit confidence" onChange={(event) => updateItem(item.id, { confidence: event.target.value as Confidence })}>
-                        <option value="high">High</option>
-                        <option value="medium">Medium</option>
-                        <option value="low">Low</option>
-                      </select>
+                      <div className="segmented-control" aria-label="Move item">
+                        <span>Column</span>
+                        {(['ship', 'later', 'cut'] as ColumnKey[]).map((columnOption) => (
+                          <button
+                            className={item.column === columnOption ? 'active' : ''}
+                            key={columnOption}
+                            type="button"
+                            onClick={() => updateItem(item.id, { column: columnOption })}
+                          >
+                            {columnOption === 'ship' ? 'Ship' : columnOption === 'later' ? 'Later' : 'Cut'}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="segmented-control" aria-label="Item status">
+                        <span>Status</span>
+                        {(['not-started', 'in-progress', 'done'] as ItemStatus[]).map((statusOption) => (
+                          <button
+                            className={item.status === statusOption ? 'active' : ''}
+                            key={statusOption}
+                            type="button"
+                            onClick={() => updateItem(item.id, { status: statusOption })}
+                          >
+                            {statusOption === 'not-started' ? 'Not Started' : statusOption === 'in-progress' ? 'In Progress' : 'Done'}
+                          </button>
+                        ))}
+                      </div>
+                      <label className="compact-number-control">
+                        Hours
+                        <input
+                          type="number"
+                          min="0"
+                          aria-label="Edit estimated hours"
+                          value={item.estimateHours}
+                          onChange={(event) => updateItem(item.id, { estimateHours: Number(event.target.value) })}
+                        />
+                      </label>
+                      <div className="segmented-control" aria-label="Edit confidence">
+                        <span>Confidence</span>
+                        {(['low', 'medium', 'high'] as Confidence[]).map((confidenceOption) => (
+                          <button
+                            className={item.confidence === confidenceOption ? 'active' : ''}
+                            key={confidenceOption}
+                            type="button"
+                            onClick={() => updateItem(item.id, { confidence: confidenceOption })}
+                          >
+                            {confidenceOption === 'low' ? 'Low' : confidenceOption === 'medium' ? 'Medium' : 'High'}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                     <label className="scope-note">
                       Notes
@@ -3724,7 +3889,7 @@ function ShippedMoment({
   setView: (view: ViewKey) => void
   startNewProject: () => void
 }) {
-  const shippedDate = formatDate(today)
+  const shippedDate = formatDate(project.shippedAt || isoToday)
   const buildDays = Math.max(1, daysBetween(project.startDate, isoToday) + 1)
   const completedItems = metrics.shipItems.filter((item) => item.status === 'done').length
   const driftHours = metrics.addedHours
@@ -3990,10 +4155,11 @@ function SettingsView({
         </div>
       </div>
 
-      <div className="section-band two-column">
+      <div className="section-band two-column notifications-billing-band">
         <div>
           <span className="eyebrow">Notifications</span>
           <h2>Report and reminder preferences</h2>
+          <p className="muted">Email automation must be connected before reminders are sent automatically.</p>
           <div className="settings-toggle-list">
             <label>
               <input
@@ -4229,6 +4395,7 @@ function OnboardingForecastReveal({
           <p>Based on your scope and availability, here's your forecast.</p>
         </div>
         <div className="forecast-date-reveal" aria-live="polite">
+          <span>Forecast launch date</span>
           <AnimatedRevealDate date={forecastDate} />
         </div>
         <StatusPill status={launchStatus} />

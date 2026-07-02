@@ -581,6 +581,11 @@ button:focus-visible {
   background: #fef2f2;
 }
 
+.status-pill.shipped {
+  color: var(--color-harbor);
+  background: var(--color-clear-sky);
+}
+
 .quick-add {
   display: grid;
   grid-template-columns: minmax(220px, 1fr) 90px 130px 180px auto;
@@ -637,6 +642,7 @@ button:focus-visible {
 
 .scope-card.added {
   border-color: rgba(249, 115, 91, 0.55);
+  padding-top: 44px;
 }
 
 .scope-card-head {
@@ -656,6 +662,11 @@ button:focus-visible {
   flex-wrap: wrap;
 }
 
+.scope-controls {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
 .scope-meta span,
 .linked-item {
   border-radius: 999px;
@@ -668,6 +679,56 @@ button:focus-visible {
 
 .scope-controls select {
   min-width: 0;
+}
+
+.segmented-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: min(100%, 260px);
+  border: 1px solid var(--color-mist);
+  border-radius: var(--radius-md);
+  padding: 6px;
+  background: var(--color-white);
+}
+
+.segmented-control > span,
+.compact-number-control {
+  color: var(--color-slate);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 800;
+}
+
+.segmented-control button {
+  min-height: 30px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 0 9px;
+  color: var(--color-slate);
+  background: var(--color-cloud);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.segmented-control button.active {
+  color: var(--color-white);
+  background: var(--color-harbor);
+}
+
+.compact-number-control {
+  display: grid;
+  gap: 5px;
+  min-width: 92px;
+}
+
+.compact-number-control input {
+  min-height: 34px;
+  padding: 7px 9px;
 }
 
 .scope-note {
@@ -1019,6 +1080,11 @@ button:focus-visible {
   font-size: 12px;
   line-height: 18px;
   font-weight: 700;
+}
+
+.notifications-billing-band {
+  border-color: rgba(15, 118, 110, 0.22);
+  background: linear-gradient(180deg, var(--color-white), var(--color-cloud));
 }
 
 .session-section {
@@ -1824,6 +1890,17 @@ button:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+.forecast-date-reveal > span {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--color-slate);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
 .forecast-panel > div > p:not(.forecast-days) {
   color: var(--color-slate);
   font-style: italic;
@@ -1832,6 +1909,42 @@ button:focus-visible {
 .forecast-days {
   margin-bottom: 10px;
   color: var(--color-slate);
+}
+
+.date-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.date-facts span,
+.forecast-date-mini,
+.save-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  border: 1px solid var(--color-mist);
+  border-radius: 999px;
+  padding: 0 10px;
+  color: var(--color-slate);
+  background: var(--color-cloud);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 800;
+}
+
+.save-status.saving {
+  color: var(--color-risk);
+}
+
+.save-status.saved {
+  color: var(--color-harbor);
+}
+
+.save-status.error {
+  color: var(--color-danger);
+  background: #fef2f2;
 }
 
 .progress-track {
@@ -1928,6 +2041,40 @@ button:focus-visible {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
+}
+
+.projects-layout {
+  align-content: start;
+}
+
+.projects-create-panel {
+  display: grid;
+  gap: 16px;
+  border: 1px solid var(--color-mist);
+  border-left: 4px solid var(--color-harbor);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  background: var(--color-white);
+}
+
+.projects-create-panel h3,
+.projects-create-panel p {
+  margin: 0;
+}
+
+.projects-create-panel p {
+  color: var(--color-slate);
+}
+
+.projects-create-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(170px, 220px) minmax(140px, 180px);
+  gap: 12px;
+}
+
+.project-date-label {
+  color: var(--color-slate);
+  font-weight: 700;
 }
 
 .project-card {
@@ -2976,6 +3123,10 @@ button:focus-visible {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .projects-create-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .quick-log-row {
     grid-template-columns: 1fr;
   }
@@ -3144,6 +3295,7 @@ button:focus-visible {
   .scope-health-bars > div,
   .shipped-stats,
   .project-card-grid,
+  .projects-create-grid,
   .skeleton-board,
   .forecast-skeleton-stats,
   .weekly-report-skeleton .report-grid {
