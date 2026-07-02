@@ -977,6 +977,56 @@ button:focus-visible {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.checkout-handoff {
+  min-height: min(620px, calc(100vh - 180px));
+  display: grid;
+  place-items: center;
+}
+
+.checkout-handoff-panel {
+  width: min(680px, 100%);
+  display: grid;
+  gap: 16px;
+  border: 1px solid var(--color-mist);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  background: var(--color-white);
+}
+
+.checkout-handoff-panel > svg {
+  color: var(--color-harbor);
+}
+
+.checkout-handoff-panel h2,
+.checkout-handoff-panel p {
+  margin: 0;
+}
+
+.checkout-handoff-panel p {
+  color: var(--color-slate);
+}
+
+.checkout-link-box {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--color-mist);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  background: var(--color-cloud);
+}
+
+.checkout-link-box span {
+  color: var(--color-harbor);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.checkout-link-box code {
+  overflow-wrap: anywhere;
+  color: var(--color-ink);
+  font-size: 13px;
+}
+
 .plan-card {
   display: flex;
   flex-direction: column;

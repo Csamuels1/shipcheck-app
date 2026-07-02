@@ -48,7 +48,7 @@ type ItemStatus = 'not-started' | 'in-progress' | 'done'
 type Confidence = 'low' | 'medium' | 'high'
 type ProjectStatus = 'Planning' | 'Building' | 'Paused' | 'Shipped' | 'Archived'
 type ProjectType = 'MVP/Product' | 'Client Project' | 'Internal Project' | 'Creator Project' | 'Other'
-type ViewKey = 'dashboard' | 'projects' | 'scope' | 'logs' | 'reports' | 'pricing' | 'settings' | 'shipped'
+type ViewKey = 'dashboard' | 'projects' | 'scope' | 'logs' | 'reports' | 'pricing' | 'settings' | 'shipped' | 'checkoutRedirect'
 type LegalPageKind = 'privacy' | 'terms'
 
 type User = {
@@ -173,6 +173,7 @@ const storageKey = 'shipcheck.mvp.data.v1'
 const loadErrorKey = 'shipcheck.mvp.load-error'
 const authNoticeKey = 'shipcheck.auth.notice'
 const trialBannerDismissedKey = 'shipcheck.trial-upgrade.dismissed'
+const creemCheckoutHandoffKey = 'shipcheck.creem.checkout-handoff'
 const creepDismissMs = 24 * 60 * 60 * 1000
 const trialLengthDays = 30
 const appRouteViewMap: Record<string, ViewKey> = {
@@ -184,6 +185,7 @@ const appRouteViewMap: Record<string, ViewKey> = {
   '/app/pricing': 'pricing',
   '/app/settings': 'settings',
   '/app/shipped': 'shipped',
+  '/app/checkout-redirect': 'checkoutRedirect',
 }
 
 const appViewPathMap: Partial<Record<ViewKey, string>> = {
@@ -195,6 +197,7 @@ const appViewPathMap: Partial<Record<ViewKey, string>> = {
   pricing: '/app/pricing',
   settings: '/app/settings',
   shipped: '/app/shipped',
+  checkoutRedirect: '/app/checkout-redirect',
 }
 
 const today = new Date()
@@ -1522,6 +1525,12 @@ function App() {
       return
     }
 
+    const checkoutTab = window.open('', '_blank')
+    if (checkoutTab) {
+      checkoutTab.document.title = 'Opening Creem checkout'
+      checkoutTab.document.body.innerHTML = '<p style="font-family: Inter, system-ui, sans-serif; padding: 24px;">Opening secure Creem checkout...</p>'
+    }
+
     setBillingPlanLoading(planName)
     setBillingStatus('')
 
@@ -1538,10 +1547,26 @@ function App() {
         },
         body: JSON.stringify({ plan: planName }),
       })
-      const result = (await response.json().catch(() => ({}))) as { checkoutUrl?: string; error?: string }
+      const result = (await response.json().catch(() => ({}))) as { checkoutUrl?: string; checkoutId?: string; checkoutHost?: string; error?: string }
       if (!response.ok || !result.checkoutUrl) throw new Error(result.error || 'ShipCheck could not start Creem checkout.')
-      window.location.href = result.checkoutUrl
+      sessionStorage.setItem(
+        creemCheckoutHandoffKey,
+        JSON.stringify({
+          plan: planName,
+          checkoutUrl: result.checkoutUrl,
+          checkoutId: result.checkoutId || '',
+          checkoutHost: result.checkoutHost || '',
+        }),
+      )
+      if (checkoutTab) {
+        checkoutTab.location.href = result.checkoutUrl
+        setBillingStatus('Creem checkout opened in a new tab. If it does not load, return here and try again or copy the checkout link.')
+      } else {
+        setBillingStatus('Creem checkout was created, but your browser blocked the new tab. Open the checkout handoff to retry or copy the link.')
+        navigateToView('checkoutRedirect')
+      }
     } catch (error) {
+      checkoutTab?.close()
       if (error instanceof DOMException && error.name === 'AbortError') {
         setBillingStatus('Checkout is taking too long. Try again or contact support.')
       } else {
@@ -2060,6 +2085,8 @@ function App() {
             onNavigate={navigateTo}
           />
         )}
+
+        {view === 'checkoutRedirect' && <CheckoutRedirectView setView={navigateToView} />}
 
         {view === 'settings' && (
           <SettingsView
@@ -4059,6 +4086,88 @@ function UpgradeModal({
         </div>
       </section>
     </div>
+  )
+}
+
+type CreemCheckoutHandoff = {
+  plan: string
+  checkoutUrl: string
+  checkoutId: string
+  checkoutHost: string
+}
+
+function readCreemCheckoutHandoff(): CreemCheckoutHandoff | null {
+  try {
+    const parsed = JSON.parse(sessionStorage.getItem(creemCheckoutHandoffKey) || 'null') as Partial<CreemCheckoutHandoff> | null
+    if (!parsed?.plan || !parsed.checkoutUrl) return null
+    return {
+      plan: parsed.plan,
+      checkoutUrl: parsed.checkoutUrl,
+      checkoutId: parsed.checkoutId || '',
+      checkoutHost: parsed.checkoutHost || '',
+    }
+  } catch {
+    return null
+  }
+}
+
+function CheckoutRedirectView({ setView }: { setView: (view: ViewKey) => void }) {
+  const [handoff] = useState(readCreemCheckoutHandoff)
+  const [copyStatus, setCopyStatus] = useState('')
+
+  const copyCheckoutLink = async () => {
+    if (!handoff?.checkoutUrl) return
+    try {
+      await navigator.clipboard.writeText(handoff.checkoutUrl)
+      setCopyStatus('Checkout link copied.')
+    } catch {
+      setCopyStatus('Copy failed. Select and copy the link manually.')
+    }
+  }
+
+  if (!handoff) {
+    return (
+      <section className="checkout-handoff">
+        <div className="checkout-handoff-panel">
+          <CreditCard size={32} />
+          <span className="eyebrow">Creem checkout</span>
+          <h2>No checkout session found</h2>
+          <p>Start checkout again from pricing. ShipCheck will keep a retry link here if your browser blocks the new tab.</p>
+          <button className="button primary" type="button" onClick={() => setView('pricing')}>
+            Back to pricing
+          </button>
+        </div>
+      </section>
+    )
+  }
+
+  return (
+    <section className="checkout-handoff">
+      <div className="checkout-handoff-panel">
+        <CreditCard size={34} />
+        <span className="eyebrow">Secure checkout</span>
+        <h2>Open Creem checkout</h2>
+        <p>Your {handoff.plan} checkout is ready. Open it in a new tab, or copy the link if this network cannot reach Creem.</p>
+        <div className="checkout-link-box">
+          <span>{handoff.checkoutHost || 'creem.io'}</span>
+          <code>{handoff.checkoutUrl}</code>
+        </div>
+        {copyStatus && <p className="form-note">{copyStatus}</p>}
+        <div className="button-row">
+          <button className="button primary" type="button" onClick={() => window.open(handoff.checkoutUrl, '_blank')}>
+            Open checkout
+            <ArrowRight size={16} />
+          </button>
+          <button className="button secondary" type="button" onClick={copyCheckoutLink}>
+            <ClipboardCheck size={16} />
+            Copy checkout link
+          </button>
+          <button className="button secondary" type="button" onClick={() => setView('pricing')}>
+            Back to pricing
+          </button>
+        </div>
+      </div>
+    </section>
   )
 }
 

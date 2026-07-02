@@ -64,7 +64,7 @@ export default async function handler(request, response) {
   }
 
   const requestId = `${membership.organization_id}:${plan}:${Date.now()}`
-  const origin = request.headers.origin || process.env.APP_URL || 'http://127.0.0.1:5173'
+  const origin = process.env.APP_URL || process.env.VITE_APP_URL || request.headers.origin || 'http://127.0.0.1:5173'
   const apiBaseUrl = process.env.CREEM_TEST_MODE === 'true' ? 'https://test-api.creem.io/v1' : 'https://api.creem.io/v1'
 
   const checkoutResponse = await fetch(`${apiBaseUrl}/checkouts`, {
@@ -84,12 +84,25 @@ export default async function handler(request, response) {
   })
 
   const checkout = await checkoutResponse.json().catch(() => ({}))
-  if (!checkoutResponse.ok || !checkout.checkout_url) {
+  const checkoutUrl = checkout.checkout_url || checkout.checkoutUrl
+  if (!checkoutResponse.ok) {
     return response.status(502).json({ error: checkout.message || checkout.error || 'Creem could not create checkout.' })
   }
 
+  if (!checkoutUrl) {
+    return response.status(502).json({ error: 'Creem created a checkout response without a hosted checkout URL.' })
+  }
+
+  let checkoutHost = ''
+  try {
+    checkoutHost = new URL(checkoutUrl).host
+  } catch {
+    checkoutHost = ''
+  }
+
   return response.status(200).json({
-    checkoutUrl: checkout.checkout_url,
+    checkoutUrl,
+    checkoutHost,
     checkoutId: checkout.id,
     productId,
     seatLimit: config.seatLimit,
