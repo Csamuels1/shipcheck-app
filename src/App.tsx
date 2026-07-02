@@ -1785,9 +1785,11 @@ function App() {
 
           {showsUpgradePrompt(data.user.plan) && (
             <div className="sidebar-card upgrade-card">
-              <span className="eyebrow">{isFreeTrial(data.user.plan) ? `Free Trial - ${trialDaysLeft} days left` : 'Solo plan'}</span>
-              <strong>{isFreeTrial(data.user.plan) ? 'Keep shipping after trial.' : 'Need teammates?'}</strong>
-              <p>{isFreeTrial(data.user.plan) ? 'Upgrade to unlock more active projects.' : 'Upgrade when shared projects and seats matter.'}</p>
+              <span className="eyebrow">
+                {isFreeTrial(data.user.plan) ? (trialDaysLeft <= 0 ? 'Free Trial ended' : `Free Trial - ${trialDaysLeft} days left`) : 'Solo plan'}
+              </span>
+              <strong>{isFreeTrial(data.user.plan) ? (trialDaysLeft <= 0 ? 'Choose a plan to continue.' : 'Keep shipping after trial.') : 'Need teammates?'}</strong>
+              <p>{isFreeTrial(data.user.plan) ? 'Upgrade to create more active projects.' : 'Upgrade when shared projects and seats matter.'}</p>
               <button
                 className="upgrade-link"
                 type="button"

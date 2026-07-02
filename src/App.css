@@ -147,6 +147,10 @@
 .project-switcher {
   display: grid;
   gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
 }
 
 .project-chip {
@@ -189,9 +193,15 @@
 }
 
 .sidebar-bottom {
-  display: grid;
-  gap: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
   margin-top: auto;
+  overflow-y: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
 }
 
 .sidebar-card strong {
@@ -1515,10 +1525,14 @@ button:focus-visible {
 
 .sidebar {
   width: 220px;
+  box-sizing: border-box;
+  max-height: 100dvh;
   padding: 0 12px 16px;
   border-right: 0;
   background: var(--color-ink);
   color: var(--color-white);
+  gap: 16px;
+  overflow: hidden;
 }
 
 .sidebar-collapsed .sidebar {
@@ -1589,10 +1603,12 @@ button:focus-visible {
 .sidebar-card {
   border-color: rgba(255, 255, 255, 0.16);
   background: rgba(255, 255, 255, 0.07);
+  flex: 0 0 auto;
 }
 
 .upgrade-card {
   border-left: 3px solid var(--color-coral);
+  padding: 14px;
 }
 
 .upgrade-card .eyebrow,
@@ -1603,11 +1619,14 @@ button:focus-visible {
 
 .upgrade-card p {
   opacity: 0.78;
+  margin-bottom: 4px;
+  font-size: 13px;
+  line-height: 20px;
 }
 
 .upgrade-link {
   width: 100%;
-  min-height: 34px;
+  min-height: 36px;
   border: 0;
   border-radius: var(--radius-md);
   margin-top: 10px;
@@ -1619,6 +1638,10 @@ button:focus-visible {
   background: var(--color-coral);
   font-weight: 800;
   cursor: pointer;
+}
+
+.user-card {
+  background: rgba(255, 255, 255, 0.09);
 }
 
 .help-link {
