@@ -1311,27 +1311,6 @@ function App() {
     }))
   }
 
-  const rankScopeItem = (id: string, direction: 'up' | 'down') => {
-    const item = activeScopeItems.find((candidate) => candidate.id === id)
-    if (!item) return
-    const siblings = activeScopeItems
-      .filter((candidate) => candidate.column === item.column)
-      .sort((a, b) => a.rankOrder - b.rankOrder)
-    const index = siblings.findIndex((candidate) => candidate.id === id)
-    const swapIndex = direction === 'up' ? index - 1 : index + 1
-    const swapItem = siblings[swapIndex]
-    if (!swapItem) return
-
-    setData((current) => ({
-      ...current,
-      scopeItems: current.scopeItems.map((candidate) => {
-        if (candidate.id === item.id) return { ...candidate, rankOrder: swapItem.rankOrder }
-        if (candidate.id === swapItem.id) return { ...candidate, rankOrder: item.rankOrder }
-        return candidate
-      }),
-    }))
-  }
-
   const deleteScopeItem = (id: string) => {
     if (auth.configured && auth.user && supabase) {
       void supabase.from('scope_items').delete().eq('id', id)
@@ -1779,56 +1758,25 @@ function App() {
 
         <div className="nav-divider" />
 
-        <div className="project-switcher">
-          <span className="eyebrow">Active projects</span>
-          {activeProjects.map((project) => (
-            <button
-              className={project.id === activeProject.id ? 'project-chip active' : 'project-chip'}
-              key={project.id}
-              type="button"
-            onClick={() => setActiveProjectId(project.id)}
-            >
-              <span>{project.name}</span>
-              <StatusPill status={project.status} />
-            </button>
-          ))}
-        </div>
-
         <div className="sidebar-bottom">
-          <div className="sidebar-card help-card">
-            <button className="help-link" type="button">
-              <HelpCircle size={15} />
-              Help / Docs
-            </button>
-            <button className="help-link" type="button" onClick={() => navigateTo('/privacy')}>
-              Privacy
-            </button>
-            <button className="help-link" type="button" onClick={() => navigateTo('/terms')}>
-              Terms
-            </button>
-          </div>
-
           {showsUpgradePrompt(data.user.plan) && (
-            <div className="sidebar-card upgrade-card">
-              <span className="eyebrow">
+            <div className="upgrade-strip">
+              <span>
                 {isFreeTrial(data.user.plan) ? (trialDaysLeft <= 0 ? 'Free Trial ended' : `Free Trial - ${trialDaysLeft} days left`) : 'Solo plan'}
               </span>
-              <strong>{isFreeTrial(data.user.plan) ? (trialDaysLeft <= 0 ? 'Choose a plan to continue.' : 'Keep shipping after trial.') : 'Need teammates?'}</strong>
-              <p>{isFreeTrial(data.user.plan) ? 'Upgrade to create more active projects.' : 'Upgrade when shared projects and seats matter.'}</p>
               <button
-                className="upgrade-link"
+                className="upgrade-strip-link"
                 type="button"
                 onClick={() => {
                   navigateToView('pricing')
                 }}
               >
-                Upgrade Plan
-                <ArrowRight size={14} />
+                Upgrade
               </button>
             </div>
           )}
 
-          <div className="sidebar-card user-card">
+          <div className="user-card">
             <div className="user-summary">
               <span className="user-avatar" aria-hidden="true">
                 {getUserInitial(data.user)}
@@ -1841,17 +1789,6 @@ function App() {
                 <LogOut size={17} />
               </button>
             </div>
-            <p>Trial started {formatDate(data.user.trialStartedAt)}</p>
-            <button
-              className="help-link"
-              type="button"
-              onClick={() => {
-                navigateToView('settings')
-              }}
-            >
-              <Settings size={15} />
-              Settings
-            </button>
           </div>
         </div>
       </aside>
@@ -1878,11 +1815,6 @@ function App() {
           </div>
           <div className="topbar-actions">
             <StatusPill status={metrics.launchStatus} />
-            <span className="forecast-date-mini">
-              {activeProject.status === 'Shipped'
-                ? `Shipped: ${formatDate(activeProject.shippedAt || isoToday)}`
-                : `Forecast: ${formatDate(metrics.forecastDate)}`}
-            </span>
             {saveStatus !== 'idle' && (
               <span className={`save-status ${saveStatus}`}>
                 {saveStatus === 'saving' ? 'Saving...' : saveStatus === 'saved' ? 'Saved' : 'Could not save changes. Try again.'}
@@ -1909,7 +1841,6 @@ function App() {
                 <span className="user-avatar" aria-hidden="true">
                   {getUserInitial(data.user)}
                 </span>
-                <span>{data.user.name || data.user.email}</span>
               </button>
               {userMenuOpen && (
                 <div className="user-menu-dropdown" role="menu">
@@ -1997,7 +1928,6 @@ function App() {
             scopeItems={data.scopeItems}
             logs={data.logs}
             setActiveProjectId={setActiveProjectId}
-            setView={navigateToView}
             newProjectDraft={newProjectDraft}
             setNewProjectDraft={setNewProjectDraft}
             createProject={createProject}
@@ -2018,7 +1948,6 @@ function App() {
             addItem={addScopeItem}
             formError={scopeFormError}
             updateItem={updateScopeItem}
-            rankItem={rankScopeItem}
             deleteItem={deleteScopeItem}
             metrics={metrics}
             showScopeCreepBanner={showScopeCreepBanner}
@@ -2103,6 +2032,7 @@ function App() {
             trialDaysLeft={trialDaysLeft}
             trialExpiryDate={trialExpiryDate}
             setView={navigateToView}
+            onNavigate={navigateTo}
             manageBilling={manageBilling}
             handleLogout={handleLogout}
           />
@@ -2628,7 +2558,6 @@ function ProjectsView({
   scopeItems: ScopeItem[]
   logs: BuildLog[]
   setActiveProjectId: (projectId: string) => void
-  setView: (view: ViewKey) => void
   newProjectDraft: { name: string; type: ProjectType; weeklyAvailableHours: number }
   setNewProjectDraft: (draft: { name: string; type: ProjectType; weeklyAvailableHours: number }) => void
   createProject: () => void
@@ -3139,7 +3068,6 @@ function ScopeView({
   addItem,
   formError,
   updateItem,
-  rankItem,
   deleteItem,
   metrics,
   showScopeCreepBanner,
@@ -3153,7 +3081,6 @@ function ScopeView({
   addItem: () => void
   formError: string
   updateItem: (id: string, patch: Partial<ScopeItem>) => void
-  rankItem: (id: string, direction: 'up' | 'down') => void
   deleteItem: (id: string) => void
   metrics: ShipMetrics
   showScopeCreepBanner: boolean
@@ -3168,6 +3095,8 @@ function ScopeView({
   const [draggingItemId, setDraggingItemId] = useState('')
   const [dragOverColumn, setDragOverColumn] = useState<ColumnKey | ''>('')
   const [droppedItemId, setDroppedItemId] = useState('')
+  const [editingScopeItemId, setEditingScopeItemId] = useState('')
+  const editingScopeItem = items.find((item) => item.id === editingScopeItemId) || null
   const focusScopeInput = () => document.querySelector<HTMLInputElement>('[data-scope-title-input="true"]')?.focus()
 
   const clearDragState = () => {
@@ -3304,6 +3233,7 @@ function ScopeView({
                     }`}
                     draggable
                     key={item.id}
+                    onClick={() => setEditingScopeItemId(item.id)}
                     onDragStart={(event) => {
                       setDraggingItemId(item.id)
                       event.dataTransfer.effectAllowed = 'move'
@@ -3312,125 +3242,41 @@ function ScopeView({
                     onDragEnd={clearDragState}
                   >
                     <GripVertical className="drag-handle" size={16} aria-hidden="true" />
-                    {!item.existedAtBaseline && <span className="added-badge">Added after baseline</span>}
                     <div className="scope-card-head">
-                      <strong>{item.title}</strong>
+                      <strong>
+                        {item.title}
+                        {!item.existedAtBaseline && <span className="added-badge">Added after baseline</span>}
+                      </strong>
                       <div className="scope-card-actions">
                         <button
                           className="icon-button"
                           type="button"
                           aria-label={`Edit ${item.title}`}
                           onClick={(event) => {
-                            event.currentTarget
-                              .closest('article')
-                              ?.querySelector<HTMLInputElement>('[aria-label="Edit estimated hours"]')
-                              ?.focus()
+                            event.stopPropagation()
+                            setEditingScopeItemId(item.id)
                           }}
                         >
                           <Edit3 size={15} />
                         </button>
-                        <button className="icon-button" type="button" aria-label={`Delete ${item.title}`} onClick={() => deleteItem(item.id)}>
+                        <button
+                          className="icon-button"
+                          type="button"
+                          aria-label={`Delete ${item.title}`}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            deleteItem(item.id)
+                          }}
+                        >
                           <Trash2 size={15} />
                         </button>
                       </div>
                     </div>
                     <div className="scope-meta">
-                      <span>Rank {item.rankOrder}</span>
                       <span className="estimate-badge">{item.estimateHours}h</span>
-                      <span className={`confidence-dot ${item.confidence}`}>{item.confidence}</span>
-                      <span>{item.confidence} confidence</span>
                       <StatusPill status={item.status === 'not-started' ? 'Not Started' : item.status === 'in-progress' ? 'In Progress' : 'Done'} />
-                      {item.approvedScopeChange && <span>Approved</span>}
-                      {item.movementHistory.length > 0 && <span>{item.movementHistory.length} moves</span>}
+                      <span className={`confidence-dot ${item.confidence}`}>{item.confidence}</span>
                     </div>
-                    <div className="scope-controls">
-                      <button className="button tiny" type="button" onClick={() => rankItem(item.id, 'up')}>
-                        Move up
-                      </button>
-                      <button className="button tiny" type="button" onClick={() => rankItem(item.id, 'down')}>
-                        Move down
-                      </button>
-                      <div className="segmented-control" aria-label="Move item">
-                        <span>Column</span>
-                        {(['ship', 'later', 'cut'] as ColumnKey[]).map((columnOption) => (
-                          <button
-                            className={item.column === columnOption ? 'active' : ''}
-                            key={columnOption}
-                            type="button"
-                            onClick={() => updateItem(item.id, { column: columnOption })}
-                          >
-                            {columnOption === 'ship' ? 'Ship' : columnOption === 'later' ? 'Later' : 'Cut'}
-                          </button>
-                        ))}
-                      </div>
-                      <div className="segmented-control" aria-label="Item status">
-                        <span>Status</span>
-                        {(['not-started', 'in-progress', 'done'] as ItemStatus[]).map((statusOption) => (
-                          <button
-                            className={item.status === statusOption ? 'active' : ''}
-                            key={statusOption}
-                            type="button"
-                            onClick={() => updateItem(item.id, { status: statusOption })}
-                          >
-                            {statusOption === 'not-started' ? 'Not Started' : statusOption === 'in-progress' ? 'In Progress' : 'Done'}
-                          </button>
-                        ))}
-                      </div>
-                      <label className="compact-number-control">
-                        Hours
-                        <input
-                          type="number"
-                          min="0"
-                          aria-label="Edit estimated hours"
-                          value={item.estimateHours}
-                          onChange={(event) => updateItem(item.id, { estimateHours: Number(event.target.value) })}
-                        />
-                      </label>
-                      <div className="segmented-control" aria-label="Edit confidence">
-                        <span>Confidence</span>
-                        {(['low', 'medium', 'high'] as Confidence[]).map((confidenceOption) => (
-                          <button
-                            className={item.confidence === confidenceOption ? 'active' : ''}
-                            key={confidenceOption}
-                            type="button"
-                            onClick={() => updateItem(item.id, { confidence: confidenceOption })}
-                          >
-                            {confidenceOption === 'low' ? 'Low' : confidenceOption === 'medium' ? 'Medium' : 'High'}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <label className="scope-note">
-                      Notes
-                      <textarea
-                        value={item.description}
-                        placeholder="Why this belongs in this launch scope"
-                        onChange={(event) => updateItem(item.id, { description: event.target.value })}
-                      />
-                    </label>
-                    <div className="scope-toggles">
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={item.existedAtBaseline}
-                          onChange={(event) => updateItem(item.id, { existedAtBaseline: event.target.checked })}
-                        />
-                        Baseline item
-                      </label>
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={item.approvedScopeChange}
-                          onChange={(event) => updateItem(item.id, { approvedScopeChange: event.target.checked })}
-                        />
-                        Approved change
-                      </label>
-                    </div>
-                    {item.movementHistory.length > 0 && (
-                      <p className="movement-note">
-                        Last moved {formatDate(item.movementHistory[item.movementHistory.length - 1].changedAt)}.
-                      </p>
-                    )}
                   </article>
                 ))}
               </div>
@@ -3438,7 +3284,105 @@ function ScopeView({
           )
         })}
       </div>
+      <ScopeItemDrawer
+        item={editingScopeItem}
+        onClose={() => setEditingScopeItemId('')}
+        updateItem={updateItem}
+      />
     </section>
+  )
+}
+
+function ScopeItemDrawer({
+  item,
+  onClose,
+  updateItem,
+}: {
+  item: ScopeItem | null
+  onClose: () => void
+  updateItem: (id: string, patch: Partial<ScopeItem>) => void
+}) {
+  if (!item) return null
+
+  return (
+    <div className="drawer-shell" role="presentation">
+      <button className="drawer-scrim" type="button" aria-label="Close scope item editor" onClick={onClose} />
+      <aside className="scope-drawer" aria-label={`Edit ${item.title}`}>
+        <div className="drawer-handle" aria-hidden="true" />
+        <div className="drawer-header">
+          <div>
+            <span className="eyebrow">Edit scope item</span>
+            <h2>{item.title}</h2>
+          </div>
+          <button className="icon-button" type="button" aria-label="Close scope item editor" onClick={onClose}>
+            <X size={18} />
+          </button>
+        </div>
+        <div className="drawer-form">
+          <label>
+            Title
+            <input value={item.title} onChange={(event) => updateItem(item.id, { title: event.target.value })} />
+          </label>
+          <label>
+            Hours
+            <input
+              type="number"
+              min="0"
+              value={item.estimateHours}
+              onChange={(event) => updateItem(item.id, { estimateHours: Number(event.target.value) })}
+            />
+          </label>
+          <label>
+            Column
+            <select value={item.column} onChange={(event) => updateItem(item.id, { column: event.target.value as ColumnKey })}>
+              <option value="ship">Ship</option>
+              <option value="later">Later</option>
+              <option value="cut">Cut</option>
+            </select>
+          </label>
+          <label>
+            Status
+            <select value={item.status} onChange={(event) => updateItem(item.id, { status: event.target.value as ItemStatus })}>
+              <option value="not-started">Not Started</option>
+              <option value="in-progress">In Progress</option>
+              <option value="done">Done</option>
+            </select>
+          </label>
+          <label>
+            Confidence
+            <select value={item.confidence} onChange={(event) => updateItem(item.id, { confidence: event.target.value as Confidence })}>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </label>
+          <label>
+            Notes
+            <textarea
+              value={item.description}
+              placeholder="Why this belongs in this launch scope"
+              onChange={(event) => updateItem(item.id, { description: event.target.value })}
+            />
+          </label>
+          <label className="drawer-check">
+            <input
+              type="checkbox"
+              checked={item.existedAtBaseline}
+              onChange={(event) => updateItem(item.id, { existedAtBaseline: event.target.checked })}
+            />
+            Baseline item
+          </label>
+          <label className="drawer-check">
+            <input
+              type="checkbox"
+              checked={item.approvedScopeChange}
+              onChange={(event) => updateItem(item.id, { approvedScopeChange: event.target.checked })}
+            />
+            Approved change
+          </label>
+        </div>
+      </aside>
+    </div>
   )
 }
 
@@ -4185,6 +4129,7 @@ function SettingsView({
   trialDaysLeft,
   trialExpiryDate,
   setView,
+  onNavigate,
   manageBilling,
   handleLogout,
 }: {
@@ -4201,6 +4146,7 @@ function SettingsView({
   trialDaysLeft: number
   trialExpiryDate: string
   setView: (view: ViewKey) => void
+  onNavigate: (path: string) => void
   manageBilling: () => void
   handleLogout: () => Promise<void>
 }) {
@@ -4418,6 +4364,23 @@ function SettingsView({
           Delete account
         </button>
         {deleteNotice && <p className="session-note">{deleteNotice}</p>}
+      </div>
+
+      <div className="section-band legal-settings-section">
+        <span className="eyebrow">Support & legal</span>
+        <h2>Help and policies</h2>
+        <div className="button-row">
+          <button className="button secondary" type="button">
+            <HelpCircle size={16} />
+            Help / Docs
+          </button>
+          <button className="button secondary" type="button" onClick={() => onNavigate('/privacy')}>
+            Privacy
+          </button>
+          <button className="button secondary" type="button" onClick={() => onNavigate('/terms')}>
+            Terms
+          </button>
+        </div>
       </div>
 
       {deleteConfirmOpen && (
