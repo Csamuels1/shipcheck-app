@@ -1248,12 +1248,12 @@ function App() {
     }))
     setNewProjectDraft({ name: '', type: 'MVP/Product', weeklyAvailableHours: 10 })
     setProjectFormError('')
-    setView('dashboard')
+    navigateToView('dashboard')
   }
 
   const setActiveProjectId = (projectId: string) => {
     setData((current) => ({ ...current, activeProjectId: projectId }))
-    setView('dashboard')
+    navigateToView('dashboard')
   }
 
   const addScopeItem = () => {
@@ -1439,7 +1439,7 @@ function App() {
       logs: current.logs.filter((log) => log.projectId !== activeProject.id),
       activeProjectId: nextProject.id,
     }))
-    setView('dashboard')
+    navigateToView('dashboard')
   }
 
   const exportProject = () => {
@@ -1904,7 +1904,7 @@ function App() {
             project={activeProject}
             projects={activeProjects}
             metrics={metrics}
-            setView={setView}
+            setView={navigateToView}
             setProject={setProject}
             newProjectDraft={newProjectDraft}
             setNewProjectDraft={setNewProjectDraft}
@@ -2054,7 +2054,7 @@ function App() {
         type="button"
         aria-label="Quick log"
         onClick={() => {
-          setView('logs')
+          navigateToView('logs')
           setQuickLogSheetOpen(true)
         }}
       >
@@ -2086,7 +2086,7 @@ function App() {
         ].map((item) => {
           const Icon = item.icon
           return (
-            <button key={item.key} className={view === item.key ? 'active' : ''} type="button" onClick={() => setView(item.key as ViewKey)}>
+            <button key={item.key} className={view === item.key ? 'active' : ''} type="button" onClick={() => navigateToView(item.key as ViewKey)}>
               <Icon size={19} />
               <span>{item.label}</span>
             </button>
