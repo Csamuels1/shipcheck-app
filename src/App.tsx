@@ -6,6 +6,7 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
+  BarChart2,
   BarChart3,
   CalendarDays,
   Check,
@@ -19,6 +20,7 @@ import {
   GripVertical,
   HelpCircle,
   FileText,
+  FolderOpen,
   FolderPlus,
   LayoutDashboard,
   ListChecks,
@@ -2080,9 +2082,9 @@ function App() {
       <nav className="bottom-nav" aria-label="Mobile navigation">
         {[
           { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-          { key: 'scope', label: 'Scope', icon: ListChecks },
-          { key: 'logs', label: 'Log', icon: Clock3 },
-          { key: 'reports', label: 'Reports', icon: FileText },
+          { key: 'projects', label: 'Projects', icon: FolderOpen },
+          { key: 'reports', label: 'Reports', icon: BarChart2 },
+          { key: 'settings', label: 'Settings', icon: Settings },
         ].map((item) => {
           const Icon = item.icon
           return (
@@ -3167,6 +3169,29 @@ function ScopeView({
           </button>
         </div>
       )}
+
+      <div className="scope-column-switcher" aria-label="Scope columns">
+        {(['ship', 'later', 'cut'] as ColumnKey[]).map((column) => {
+          const columnItems = items.filter((item) => item.column === column)
+          const isMobileExpanded = mobileExpandedColumns[column]
+          return (
+            <button
+              className={isMobileExpanded ? 'active' : ''}
+              key={column}
+              type="button"
+              onClick={() =>
+                setMobileExpandedColumns({
+                  ship: column === 'ship',
+                  later: column === 'later',
+                  cut: column === 'cut',
+                })
+              }
+            >
+              {labels[column].title} ({columnItems.length})
+            </button>
+          )
+        })}
+      </div>
 
       <div className="board">
         {(['ship', 'later', 'cut'] as ColumnKey[]).map((column) => {
