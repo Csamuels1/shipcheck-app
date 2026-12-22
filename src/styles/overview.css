@@ -1,0 +1,352 @@
+/* Overview page */
+
+.overview-muted {
+  color: var(--color-slate);
+}
+
+.overview-forecast {
+  padding: var(--space-8);
+}
+
+.overview-forecast.is-pulsing {
+  animation: forecast-glow 0.9s ease-out;
+}
+
+@keyframes forecast-glow {
+  0% {
+    box-shadow: 0 0 0 0 rgba(15, 118, 110, 0.22);
+  }
+
+  100% {
+    box-shadow: 0 0 0 10px rgba(15, 118, 110, 0);
+  }
+}
+
+.overview-forecast-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.overview-forecast-date {
+  margin: var(--space-2) 0 0;
+  color: var(--color-ink);
+  font-size: var(--text-display);
+  line-height: 48px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.overview-forecast-date .forecast-number span {
+  font: inherit;
+}
+
+.overview-forecast-summary {
+  margin: var(--space-1) 0 0;
+  color: var(--color-slate);
+  font-size: var(--text-md);
+  line-height: 24px;
+}
+
+.overview-progress {
+  margin-top: var(--space-6);
+  max-width: 560px;
+}
+
+.overview .progress-track {
+  height: 6px;
+  margin: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--color-cloud);
+}
+
+.overview .progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-harbor);
+  transition: width 400ms ease;
+}
+
+.overview-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.overview-progress-meta strong {
+  color: var(--color-ink);
+  font-weight: var(--weight-semibold);
+}
+
+.overview-forecast-basis {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: var(--space-5) 0 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.overview-side {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.overview-clear {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-base);
+}
+
+/* Needs attention */
+
+.attention-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attention-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-4) 0;
+}
+
+.attention-item:first-child {
+  padding-top: 0;
+}
+
+.attention-item:last-child {
+  padding-bottom: 0;
+}
+
+.attention-item + .attention-item {
+  border-top: 1px solid var(--color-line);
+}
+
+.attention-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-md);
+  display: grid;
+  place-items: center;
+  color: var(--color-muted);
+  background: var(--color-cloud);
+}
+
+.attention-item.is-danger .attention-icon {
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+.attention-item.is-warning .attention-icon {
+  color: var(--color-risk);
+  background: var(--color-risk-soft);
+}
+
+.attention-body strong {
+  display: block;
+  font-size: var(--text-base);
+  line-height: 22px;
+  font-weight: var(--weight-medium);
+}
+
+.attention-body p {
+  margin: 2px 0 0;
+  color: var(--color-slate);
+  font-size: var(--text-sm);
+  line-height: 20px;
+}
+
+.attention-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-top: 2px;
+}
+
+.attention-actions .shell-icon-button {
+  width: 26px;
+  height: 26px;
+}
+
+/* Scope split */
+
+.scope-split-bar {
+  display: flex;
+  gap: 3px;
+  height: 8px;
+  margin-bottom: var(--space-4);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--color-cloud);
+}
+
+.scope-split-bar span {
+  height: 100%;
+}
+
+.scope-split-bar .is-ship,
+.scope-split-dot.is-ship {
+  background: var(--color-harbor);
+}
+
+.scope-split-bar .is-later,
+.scope-split-dot.is-later {
+  background: #9fc9c3;
+}
+
+.scope-split-bar .is-cut,
+.scope-split-dot.is-cut {
+  background: #d5ddd9;
+}
+
+.scope-split {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scope-split li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-base);
+}
+
+.scope-split-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+}
+
+.scope-split-count {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.scope-split strong {
+  min-width: 40px;
+  text-align: right;
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.scope-baseline {
+  margin: var(--space-4) 0 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-line);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.scope-baseline strong {
+  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+}
+
+/* Recent logs */
+
+.activity-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activity-list li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.activity-list li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.activity-date {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+
+.activity-list p {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-base);
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.activity-list strong {
+  flex: 0 0 auto;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1023px) {
+  .overview-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .overview-forecast {
+    padding: var(--space-5);
+  }
+
+  .overview-forecast-date {
+    font-size: 32px;
+    line-height: 40px;
+  }
+
+  .overview-forecast-summary {
+    font-size: var(--text-base);
+    line-height: 22px;
+  }
+
+  .attention-item {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .attention-actions {
+    grid-column: 2;
+    padding-top: 0;
+  }
+
+  .overview-grid,
+  .overview-side {
+    gap: var(--space-5);
+  }
+}

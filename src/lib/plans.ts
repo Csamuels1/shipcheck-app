@@ -1,9 +1,42 @@
+// All plan names stay here because billing (Creem webhook, checkout) maps to them.
+// `listed` controls which plans are shown for sale; team plans stay hidden until
+// team invites and seat management exist.
 export const plans = [
-  { name: 'Free Trial', price: '$0', detail: '30 days, 1 active project', seats: '1 user', billable: false },
-  { name: 'Solo', price: '$9/mo', detail: 'Unlimited projects and reports', seats: '1 user', billable: true },
-  { name: 'Starter Team', price: '$19/mo', detail: 'Shared projects and team logs', seats: 'Up to 5', billable: true },
-  { name: 'Growth Team', price: '$39/mo', detail: 'Seat management and larger teams', seats: 'Up to 15', billable: true },
-  { name: 'Agency', price: '$59/mo', detail: 'Client projects and shareable reports', seats: 'Client-ready', billable: true },
-  { name: 'Organization', price: '$99+/mo', detail: 'Workspaces and admin controls', seats: 'Larger teams', billable: true },
-  { name: 'Enterprise', price: 'Custom', detail: 'SSO, audit logs, custom limits', seats: 'Custom', billable: false },
+  {
+    name: 'Free Trial',
+    price: '$0',
+    period: '30 days',
+    detail: 'Try the full workflow on one project.',
+    features: ['1 active project', 'Scope board, build log and forecast', 'Weekly report in the app'],
+    seats: '1 user',
+    billable: false,
+    listed: true,
+  },
+  {
+    name: 'Solo',
+    price: '$9',
+    period: 'per month',
+    detail: 'For builders shipping on their own.',
+    features: ['Unlimited active projects', 'Weekly report by email', 'Data export'],
+    seats: '1 user',
+    billable: true,
+    listed: true,
+    featured: true,
+  },
+  { name: 'Starter Team', price: '$19', period: 'per month', detail: 'Shared projects and team logs', features: [], seats: 'Up to 5', billable: true, listed: false },
+  { name: 'Growth Team', price: '$39', period: 'per month', detail: 'Seat management and larger teams', features: [], seats: 'Up to 15', billable: true, listed: false },
+  {
+    name: 'Agency',
+    price: '$59',
+    period: 'per month',
+    detail: 'For consultants managing client builds.',
+    features: ['Everything in Solo', 'Client labels: In scope, Change request, Out of scope', 'Scope change tracking per client'],
+    seats: '1 user',
+    billable: true,
+    listed: true,
+  },
+  { name: 'Organization', price: '$99+', period: 'per month', detail: 'Workspaces and admin controls', features: [], seats: 'Larger teams', billable: true, listed: false },
+  { name: 'Enterprise', price: 'Custom', period: '', detail: 'SSO, audit logs, custom limits', features: [], seats: 'Custom', billable: false, listed: false },
 ]
+
+export const listedPlans = plans.filter((plan) => plan.listed)

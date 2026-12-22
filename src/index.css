@@ -1,28 +1,65 @@
+@import '@fontsource-variable/inter';
+
 :root {
+  /* Brand colors */
   --color-ink: #18201f;
-  --color-slate: #3f4a47;
+  --color-slate: #4b5653;
+  --color-muted: #6b7673;
   --color-harbor: #0f766e;
+  --color-harbor-hover: #0b5f58;
   --color-coral: #f9735b;
   --color-clear-sky: #e6f4f1;
   --color-paper: #fafaf7;
-  --color-cloud: #f2f5f3;
+  --color-cloud: #f3f5f3;
   --color-mist: #e7ece9;
+  --color-line: #edf0ee;
   --color-white: #ffffff;
-  --color-risk: #d97706;
-  --color-danger: #dc2626;
+  --color-risk: #b45309;
+  --color-risk-soft: #fff7ed;
+  --color-danger: #c2410c;
+  --color-danger-soft: #fef3ee;
   --color-unknown: #64748b;
 
+  /* Type */
+  --font-sans: 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 16px;
+  --text-lg: 18px;
+  --text-xl: 22px;
+  --text-2xl: 28px;
+  --text-display: 40px;
+
+  /* Spacing (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Shape and depth */
   --radius-sm: 6px;
   --radius-md: 8px;
-  --radius-lg: 10px;
-
-  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --radius-lg: 12px;
+  --shadow-sm: 0 1px 2px rgba(24, 32, 31, 0.04);
+  --shadow-md: 0 4px 16px rgba(24, 32, 31, 0.06);
+  --shadow-lg: 0 16px 40px rgba(24, 32, 31, 0.12);
 
   color: var(--color-ink);
   background: var(--color-paper);
   font-family: var(--font-sans);
   font-size: 16px;
+  font-weight: var(--weight-regular);
   line-height: 1.5;
+  font-feature-settings: 'cv11', 'ss01';
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -44,11 +81,36 @@ body {
   min-height: 100vh;
 }
 
+h1,
+h2,
+h3,
+h4 {
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.011em;
+}
+
+strong,
+b {
+  font-weight: var(--weight-semibold);
+}
+
 button,
 input,
 select,
 textarea {
   font-family: inherit;
+}
+
+input,
+select,
+textarea {
+  font-weight: var(--weight-regular);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-muted);
+  opacity: 0.8;
 }
 
 a {
@@ -60,4 +122,9 @@ h1,
 h2,
 h3 {
   overflow-wrap: anywhere;
+}
+
+.tabular,
+time {
+  font-variant-numeric: tabular-nums;
 }

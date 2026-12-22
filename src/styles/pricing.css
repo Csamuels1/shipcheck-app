@@ -1,0 +1,166 @@
+/* Pricing (in-app, landing page and upgrade modal) */
+
+.pricing-head {
+  text-align: center;
+}
+
+.pricing-head h2 {
+  margin: 0;
+  font-size: var(--text-2xl);
+  line-height: 36px;
+  letter-spacing: -0.02em;
+}
+
+.pricing-head p {
+  margin: var(--space-2) 0 0;
+  color: var(--color-muted);
+  font-size: var(--text-md);
+}
+
+.pricing-status {
+  margin: 0;
+  color: var(--color-slate);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.plans-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--plan-count, 3), minmax(0, 1fr));
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  background: var(--color-white);
+  box-shadow: var(--shadow-sm);
+  text-align: left;
+}
+
+.plan.is-featured {
+  border-color: rgba(15, 118, 110, 0.4);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.07), var(--shadow-md);
+}
+
+.plan header h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 24px;
+}
+
+.plan header p {
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: 20px;
+}
+
+.plan-badge {
+  border-radius: 999px;
+  padding: 1px 8px;
+  color: var(--color-harbor);
+  background: var(--color-clear-sky);
+  font-size: var(--text-xs);
+  line-height: 18px;
+  font-weight: var(--weight-medium);
+}
+
+.plan-price {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.plan-price strong {
+  font-size: 36px;
+  line-height: 40px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.03em;
+}
+
+.plan-price span {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.plan-features {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-features li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: var(--color-slate);
+  font-size: var(--text-base);
+  line-height: 22px;
+}
+
+.plan-features svg {
+  flex: 0 0 auto;
+  margin-top: 4px;
+  color: var(--color-harbor);
+}
+
+.plan-button {
+  width: 100%;
+  min-height: 40px;
+}
+
+.plan-button:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.pricing-foot {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.pricing-foot button {
+  border: 0;
+  padding: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.pricing-foot button:hover {
+  color: var(--color-ink);
+}
+
+.pricing.is-public {
+  width: min(100%, 1040px);
+  margin: 0 auto;
+  padding: var(--space-12) var(--space-6) var(--space-10);
+}
+
+@media (max-width: 860px) {
+  .plans-grid {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 440px;
+  }
+}

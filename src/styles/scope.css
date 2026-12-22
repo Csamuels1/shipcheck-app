@@ -1,0 +1,435 @@
+/* Scope board */
+
+.scope-add {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) 84px 140px 176px auto;
+  gap: var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-2);
+  background: var(--color-white);
+  box-shadow: var(--shadow-sm);
+}
+
+.scope-add input,
+.scope-add select {
+  min-height: 38px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  padding: 0 12px;
+  color: var(--color-ink);
+  background: var(--color-cloud);
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: var(--weight-regular);
+}
+
+.scope-add .scope-add-title {
+  background: transparent;
+}
+
+.scope-add input:focus,
+.scope-add select:focus {
+  outline: none;
+  border-color: var(--color-harbor);
+  background: var(--color-white);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+}
+
+.scope-add-hours {
+  position: relative;
+  display: block;
+}
+
+.scope-add-hours input {
+  width: 100%;
+  padding-right: 26px;
+}
+
+.scope-add-hours span {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  pointer-events: none;
+}
+
+.scope-add .button {
+  min-height: 38px;
+}
+
+/* Mobile column switcher */
+
+.scope-switcher {
+  display: none;
+}
+
+/* Board */
+
+.scope-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.scope-column {
+  min-height: 360px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  padding: var(--space-3);
+  background: var(--color-cloud);
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.scope-column.is-drag-over {
+  border-color: rgba(15, 118, 110, 0.45);
+  border-style: dashed;
+  background: var(--color-clear-sky);
+}
+
+.scope-column-head {
+  padding: var(--space-1) var(--space-2) var(--space-3);
+}
+
+.scope-column-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.scope-column-title h3 {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: 22px;
+}
+
+.scope-column-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+}
+
+.scope-column-dot.is-ship {
+  background: var(--color-harbor);
+}
+
+.scope-column-dot.is-later {
+  background: #9fc9c3;
+}
+
+.scope-column-dot.is-cut {
+  background: #c3ccc8;
+}
+
+.scope-column-count {
+  min-width: 20px;
+  border-radius: 999px;
+  padding: 0 6px;
+  color: var(--color-slate);
+  background: var(--color-white);
+  font-size: var(--text-xs);
+  line-height: 18px;
+  font-weight: var(--weight-medium);
+  text-align: center;
+}
+
+.scope-column-hours {
+  margin-left: auto;
+  color: var(--color-slate);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.scope-column-head p {
+  margin: 2px 0 0;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+
+.scope-list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.scope-empty {
+  margin: 0;
+  border: 1px dashed #d5ddd9;
+  border-radius: var(--radius-md);
+  padding: var(--space-6) var(--space-3);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.scope-list .empty-state {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-3);
+  text-align: center;
+}
+
+.scope-list .empty-state svg {
+  width: 28px;
+  height: 28px;
+  color: var(--color-muted);
+  opacity: 0.6;
+}
+
+.scope-list .empty-state strong {
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+}
+
+.scope-list .empty-state p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+/* Items */
+
+.scope-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  background: var(--color-white);
+  box-shadow: var(--shadow-sm);
+  cursor: grab;
+  transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+}
+
+.scope-item:hover {
+  border-color: #d5ddd9;
+  box-shadow: var(--shadow-md);
+}
+
+.scope-item:focus-visible {
+  outline: 2px solid var(--color-harbor);
+  outline-offset: 2px;
+}
+
+.scope-item.is-dragging {
+  opacity: 0.55;
+  cursor: grabbing;
+  transform: rotate(1deg);
+}
+
+.scope-item.is-dropped {
+  animation: scope-settle 220ms ease-out;
+}
+
+@keyframes scope-settle {
+  from {
+    transform: scale(1.02);
+  }
+}
+
+.scope-item-grip {
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  color: var(--color-muted);
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 120ms ease;
+}
+
+.scope-item:hover .scope-item-grip {
+  opacity: 0.6;
+}
+
+.scope-item-body {
+  min-width: 0;
+}
+
+.scope-item-body strong {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: var(--text-base);
+  line-height: 20px;
+  font-weight: var(--weight-medium);
+}
+
+.scope-item-body strong svg {
+  flex: 0 0 auto;
+  margin-top: 3px;
+  color: var(--color-harbor);
+}
+
+.scope-item.is-done .scope-item-body strong {
+  color: var(--color-muted);
+}
+
+.scope-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--space-3);
+  margin-top: 6px;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+
+.scope-item-hours {
+  color: var(--color-slate);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.scope-item-status,
+.scope-item-confidence,
+.scope-item-added {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.scope-item-status::before,
+.scope-item-confidence::before,
+.scope-item-added::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #c3ccc8;
+}
+
+.scope-item-status.is-in-progress::before {
+  background: #3b82f6;
+}
+
+.scope-item-status.is-done::before {
+  background: var(--color-harbor);
+}
+
+.scope-item-confidence.is-low::before {
+  background: var(--color-risk);
+}
+
+.scope-item-confidence.is-medium::before {
+  background: #e5b25d;
+}
+
+.scope-item-added {
+  color: var(--color-danger);
+}
+
+.scope-item-added::before {
+  background: var(--color-coral);
+}
+
+.scope-item-actions {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.scope-item:hover .scope-item-actions,
+.scope-item:focus-within .scope-item-actions {
+  opacity: 1;
+}
+
+.scope-item-actions .shell-icon-button {
+  width: 26px;
+  height: 26px;
+}
+
+.scope-item-delete:hover {
+  color: var(--color-danger);
+}
+
+@media (max-width: 1100px) {
+  .scope-add {
+    grid-template-columns: minmax(0, 1fr) 84px 130px auto;
+  }
+
+  .scope-add select[aria-label='Estimate confidence'] {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .scope-add {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .scope-add .scope-add-title {
+    grid-column: 1 / -1;
+    background: var(--color-cloud);
+  }
+
+  .scope-add .button {
+    grid-column: 1 / -1;
+  }
+
+  .scope-switcher {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    border-radius: var(--radius-md);
+    padding: 3px;
+    background: var(--color-cloud);
+  }
+
+  .scope-switcher button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 34px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    color: var(--color-slate);
+    background: transparent;
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    cursor: pointer;
+  }
+
+  .scope-switcher button span {
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+  }
+
+  .scope-switcher button.is-active {
+    color: var(--color-ink);
+    background: var(--color-white);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .scope-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .scope-column {
+    display: none;
+    min-height: 0;
+  }
+
+  .scope-column.is-mobile-active {
+    display: block;
+  }
+
+  .scope-item {
+    cursor: pointer;
+  }
+
+  .scope-item-actions {
+    opacity: 1;
+  }
+}

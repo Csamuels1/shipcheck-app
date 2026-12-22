@@ -1,0 +1,150 @@
+/* Weekly report */
+
+.reports-email-status {
+  margin: calc(var(--space-3) * -1) 0 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.reports .stat dd {
+  font-size: 22px;
+}
+
+.reports-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.reports-empty {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-base);
+}
+
+.reports-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reports-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  font-size: var(--text-base);
+  line-height: 22px;
+}
+
+.reports-list small {
+  display: block;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: 20px;
+}
+
+.reports-list strong {
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.reports-list-check {
+  margin-top: 4px;
+  color: var(--color-harbor);
+}
+
+.reports-list-dot {
+  width: 6px;
+  height: 6px;
+  margin: 8px 4px 0;
+  border-radius: 999px;
+  background: var(--color-coral);
+}
+
+.reports-steps {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reports-steps li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
+
+.reports-steps li:first-child {
+  padding-top: 0;
+}
+
+.reports-steps li:last-child {
+  padding-bottom: 0;
+}
+
+.reports-steps li + li {
+  border-top: 1px solid var(--color-line);
+}
+
+.reports-step-number {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: var(--color-harbor);
+  background: var(--color-clear-sky);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.reports-steps p {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: 22px;
+}
+
+.reports-steps .link-button {
+  padding-top: 1px;
+}
+
+@media (max-width: 900px) {
+  .reports-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .reports .page-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .reports-steps li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .reports-steps .link-button {
+    grid-column: 2;
+  }
+}
+
+@media print {
+  .reports .button,
+  .reports .link-button,
+  .reports-upgrade {
+    display: none !important;
+  }
+
+  .reports .panel,
+  .reports .stat-strip {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+}
