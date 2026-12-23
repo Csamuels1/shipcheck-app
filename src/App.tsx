@@ -566,7 +566,7 @@ async function loadRemoteWorkspace(user: AuthUser): Promise<AppData> {
 
   return {
     user: {
-      name: String(profile?.name || user.user_metadata?.name || user.email || 'ShipCheck user'),
+      name: String(profile?.name || user.user_metadata?.name || user.user_metadata?.full_name || user.email || 'ShipCheck user'),
       email: String(profile?.email || user.email || ''),
       builderType: String(profile?.builder_type || 'Solo builder'),
       plan: String(billing?.plan || profile?.plan || 'Free Trial'),
@@ -813,7 +813,7 @@ function App() {
   }, [auth.user, currentPath, data.onboarded, view])
 
   useEffect(() => {
-    if (!auth.configured || auth.authLoading) return
+    if (!auth.configured || auth.initializing) return
 
     if (auth.isPasswordRecovery && currentPath !== '/reset-password') {
       window.history.replaceState({}, '', '/reset-password')
@@ -830,7 +830,7 @@ function App() {
         setCurrentPath('/login')
       }, 0)
     }
-  }, [auth.authLoading, auth.configured, auth.isPasswordRecovery, auth.user, currentPath])
+  }, [auth.initializing, auth.configured, auth.isPasswordRecovery, auth.user, currentPath])
   const [newProjectDraft, setNewProjectDraft] = useState({
     name: '',
     type: 'MVP/Product' as ProjectType,
@@ -1466,7 +1466,7 @@ function App() {
     }
   }
 
-  if (auth.configured && auth.authLoading) {
+  if (auth.configured && auth.initializing) {
     return <AppSkeleton />
   }
 
@@ -1515,8 +1515,8 @@ function App() {
           notice={currentPath === '/login' ? authNotice : ''}
           onNavigate={navigateTo}
           onResetPassword={async () => {}}
-          onSignIn={async () => {}}
-          onSignUp={async () => {}}
+          onSignIn={async () => false}
+          onSignUp={async () => 'error' as const}
         />
       )
     }
@@ -1528,6 +1528,7 @@ function App() {
         authLoading={auth.authLoading}
         notice={currentPath === '/login' ? authNotice : ''}
         onNavigate={navigateTo}
+        onGoogle={auth.signInWithGoogle}
         onResetPassword={auth.resetPassword}
         onSignIn={auth.signIn}
         onSignUp={auth.signUp}

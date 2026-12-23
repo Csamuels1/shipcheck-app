@@ -1,0 +1,98 @@
+/* Auth screen additions: Google button, divider, success message, form wrapper */
+
+.auth-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.auth-page .auth-panel h1 {
+  margin: 0 0 var(--space-1);
+}
+
+/* Calmer mode switch: white pill on grey instead of a solid fill */
+.auth-page .auth-toggle button.active {
+  color: var(--color-ink);
+  background: var(--color-white);
+  box-shadow: var(--shadow-sm);
+}
+
+.auth-google {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--color-mist);
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-4);
+  color: var(--color-ink);
+  background: var(--color-white);
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.auth-google:hover:not(:disabled) {
+  border-color: #d5dbd8;
+  background: var(--color-cloud);
+}
+
+.auth-google:focus-visible {
+  outline: 2px solid var(--color-harbor);
+  outline-offset: 2px;
+}
+
+.auth-google:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.auth-google .button-spinner {
+  border-color: rgba(24, 32, 31, 0.2);
+  border-top-color: var(--color-ink);
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--color-line);
+}
+
+.auth-success {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  border: 1px solid rgba(15, 118, 110, 0.2);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  color: var(--color-harbor);
+  background: rgba(15, 118, 110, 0.06);
+  animation: rise-in 0.25s ease-out both;
+}
+
+.auth-success strong {
+  display: block;
+  color: var(--color-ink);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+}
+
+.auth-success p {
+  margin: 2px 0 0;
+  color: var(--color-slate);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}

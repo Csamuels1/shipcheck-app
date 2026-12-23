@@ -21,25 +21,48 @@ function clearPasswordRecoveryFlag() {
   sessionStorage.removeItem(passwordRecoveryKey)
 }
 
+function readAuthErrorFromUrl() {
+  const search = new URLSearchParams(window.location.search)
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+  const message = search.get('error_description') || hash.get('error_description')
+  return message ? message.replace(/\+/g, ' ') : ''
+}
+
+function appBaseUrl() {
+  return (import.meta.env.VITE_APP_URL as string | undefined)?.replace(/\/$/, '') || window.location.origin
+}
+
+/**
+ * signed-in: a session started right away (email confirmation is off).
+ * confirm-email: the account exists but the user must confirm their email before logging in.
+ * exists: the email is already registered.
+ */
+export type SignUpResult = 'signed-in' | 'confirm-email' | 'exists' | 'error'
+
 type AuthState = {
   authError: string
   authLoading: boolean
   clearPasswordRecovery: () => void
   configured: boolean
+  initializing: boolean
   isPasswordRecovery: boolean
   resetPassword: (email: string) => Promise<void>
   session: AuthSession | null
-  signIn: (email: string, password: string) => Promise<void>
+  signIn: (email: string, password: string) => Promise<boolean>
+  signInWithGoogle: () => Promise<void>
   signOut: () => Promise<void>
-  signUp: (name: string, email: string, password: string) => Promise<void>
+  signUp: (name: string, email: string, password: string) => Promise<SignUpResult>
   updatePassword: (password: string) => Promise<void>
   user: AuthUser | null
 }
 
 export function useAuth(): AuthState {
   const [session, setSession] = useState<AuthSession | null>(null)
-  const [authLoading, setAuthLoading] = useState(isSupabaseConfigured)
-  const [authError, setAuthError] = useState('')
+  // initializing: restoring the saved session on first load (the app shows a skeleton).
+  // authLoading: a sign-in/sign-up request is in flight (the auth form stays mounted).
+  const [initializing, setInitializing] = useState(isSupabaseConfigured)
+  const [authLoading, setAuthLoading] = useState(false)
+  const [authError, setAuthError] = useState(readAuthErrorFromUrl)
   const [isPasswordRecovery, setIsPasswordRecovery] = useState(readPasswordRecoveryFlag)
 
   useEffect(() => {
@@ -55,7 +78,7 @@ export function useAuth(): AuthState {
         persistPasswordRecoveryFlag()
         setIsPasswordRecovery(true)
       }
-      setAuthLoading(false)
+      setInitializing(false)
     })
 
     const {
@@ -65,7 +88,7 @@ export function useAuth(): AuthState {
       if (recoveryEvent) persistPasswordRecoveryFlag()
       setSession(nextSession)
       setIsPasswordRecovery(recoveryEvent)
-      setAuthLoading(false)
+      setInitializing(false)
     })
 
     return () => {
@@ -74,36 +97,67 @@ export function useAuth(): AuthState {
     }
   }, [])
 
-  const signUp = async (name: string, email: string, password: string) => {
-    if (!supabase) return
+  const signUp = async (name: string, email: string, password: string): Promise<SignUpResult> => {
+    if (!supabase) return 'error'
     setAuthError('')
     setAuthLoading(true)
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { name } },
+      options: { data: { name }, emailRedirectTo: `${appBaseUrl()}/login` },
     })
-    if (error) setAuthError(error.message)
     setAuthLoading(false)
+
+    if (error) {
+      if (/already registered|already exists/i.test(error.message)) return 'exists'
+      setAuthError(error.message)
+      return 'error'
+    }
+    if (data.session) return 'signed-in'
+    // With email confirmation on, Supabase hides existing accounts by returning a user with no identities.
+    if (data.user && data.user.identities?.length === 0) return 'exists'
+    return 'confirm-email'
   }
 
   const signIn = async (email: string, password: string) => {
-    if (!supabase) return
+    if (!supabase) return false
     setAuthError('')
     clearPasswordRecoveryFlag()
     setIsPasswordRecovery(false)
     setAuthLoading(true)
     const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) setAuthError(error.message)
+    if (error) {
+      setAuthError(
+        /email not confirmed/i.test(error.message)
+          ? 'Confirm your email first. Open the link we sent to your inbox, then log in.'
+          : error.message,
+      )
+    }
     setAuthLoading(false)
+    return !error
+  }
+
+  const signInWithGoogle = async () => {
+    if (!supabase) return
+    setAuthError('')
+    clearPasswordRecoveryFlag()
+    setIsPasswordRecovery(false)
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${appBaseUrl()}/login`,
+        queryParams: { prompt: 'select_account' },
+      },
+    })
+    // On success the browser leaves for Google, so only errors come back here.
+    if (error) setAuthError(error.message)
   }
 
   const resetPassword = async (email: string) => {
     if (!supabase) return
     setAuthError('')
-    const appUrl = (import.meta.env.VITE_APP_URL as string | undefined)?.replace(/\/$/, '') || window.location.origin
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${appUrl}/reset-password`,
+      redirectTo: `${appBaseUrl()}/reset-password`,
     })
     if (error) {
       setAuthError(error.message)
@@ -139,10 +193,12 @@ export function useAuth(): AuthState {
     authLoading,
     clearPasswordRecovery,
     configured: isSupabaseConfigured,
+    initializing,
     isPasswordRecovery,
     resetPassword,
     session,
     signIn,
+    signInWithGoogle,
     signOut,
     signUp,
     updatePassword,
