@@ -600,7 +600,7 @@ async function saveRemoteWorkspace(data: AppData, userId: string) {
     .update({
       name: data.user.name,
       builder_type: data.user.builderType,
-      plan: data.user.plan,
+      // plan is owned by the Creem webhook (service role); never write it from the browser.
       onboarding_forecast_seen: data.user.onboardingForecastSeen,
       updated_at: updatedAt,
     })
@@ -860,6 +860,86 @@ function App() {
   const [emailReportSending, setEmailReportSending] = useState(false)
   const [billingStatus, setBillingStatus] = useState('')
   const [billingPlanLoading, setBillingPlanLoading] = useState('')
+  const signedInUserId = auth.user?.id
+
+  // Back from Creem checkout (/app/pricing?billing=success&plan=X): the webhook may land a few
+  // seconds after the redirect, so poll the billing row until the new plan shows up.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('billing') !== 'success' || !supabase || !signedInUserId) return
+    const client = supabase
+    const expectedPlan = params.get('plan') || ''
+    window.history.replaceState({}, '', window.location.pathname)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setBillingStatus(`Payment received. Activating your ${expectedPlan || 'new'} plan…`)
+
+    let attempts = 0
+    let cancelled = false
+    let timer = 0
+    const check = async () => {
+      attempts += 1
+      const { data: row } = await client
+        .from('billing_subscriptions')
+        .select('plan, status, current_period_end, seat_limit, creem_customer_id, creem_subscription_id')
+        .limit(1)
+        .maybeSingle()
+      if (cancelled) return
+
+      const upgraded = row?.plan && row.plan !== 'Free Trial' && (!expectedPlan || row.plan === expectedPlan)
+      if (upgraded) {
+        setData((current) => ({
+          ...current,
+          user: { ...current.user, plan: String(row.plan) },
+          billing: {
+            ...current.billing,
+            status: String(row.status || 'active'),
+            currentPeriodEnd: row.current_period_end ? String(row.current_period_end).slice(0, 10) : current.billing.currentPeriodEnd,
+            seatLimit: Number(row.seat_limit || current.billing.seatLimit),
+            creemCustomerId: String(row.creem_customer_id || current.billing.creemCustomerId),
+            creemSubscriptionId: String(row.creem_subscription_id || current.billing.creemSubscriptionId),
+          },
+        }))
+        sessionStorage.removeItem(creemCheckoutHandoffKey)
+        setBillingStatus(`You're on ${row.plan}. Thanks for upgrading!`)
+        return
+      }
+
+      if (attempts >= 20) {
+        setBillingStatus(
+          "Payment received, but your plan hasn't switched yet. Refresh this page in a minute. If it still shows Free Trial, contact support with your Creem receipt.",
+        )
+        return
+      }
+      timer = window.setTimeout(check, 3000)
+    }
+    void check()
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [signedInUserId])
+
+  // Checkout opens in a new tab. When the user comes back to this tab, pick up the new plan.
+  useEffect(() => {
+    if (!supabase || !signedInUserId) return
+    const client = supabase
+    const onFocus = async () => {
+      const handoff = readCreemCheckoutHandoff()
+      if (!handoff?.plan) return
+      const { data: row } = await client.from('billing_subscriptions').select('plan, status').limit(1).maybeSingle()
+      if (row?.plan !== handoff.plan) return
+      setData((current) =>
+        current.user.plan === row.plan
+          ? current
+          : { ...current, user: { ...current.user, plan: String(row.plan) }, billing: { ...current.billing, status: String(row.status || 'active') } },
+      )
+      sessionStorage.removeItem(creemCheckoutHandoffKey)
+      setBillingStatus(`You're on ${row.plan}. Thanks for upgrading!`)
+    }
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [signedInUserId])
 
   useEffect(() => {
     if (auth.configured) return

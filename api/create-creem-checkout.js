@@ -76,7 +76,10 @@ export default async function handler(request, response) {
     body: JSON.stringify({
       product_id: productId,
       request_id: requestId,
-      success_url: `${origin}/?billing=success&plan=${encodeURIComponent(plan)}`,
+      // The webhook reads organization_id from here on later subscription events,
+      // which do not carry request_id.
+      metadata: { organization_id: membership.organization_id, plan, user_id: user.id },
+      success_url: `${origin.replace(/\/$/, '')}/app/pricing?billing=success&plan=${encodeURIComponent(plan)}`,
       customer: {
         email: user.email,
       },
