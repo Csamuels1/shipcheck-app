@@ -1,7 +1,10 @@
 import { useEffect, useId, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 
 // Side panel on desktop, bottom sheet on mobile.
+// Rendered into <body>: page wrappers animate with transforms, which would otherwise
+// make this fixed panel position itself inside the page instead of the viewport.
 export function Sheet({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
   const titleId = useId()
 
@@ -13,7 +16,7 @@ export function Sheet({ title, onClose, children, footer }: { title: string; onC
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  return (
+  return createPortal(
     <div className="sheet-root" role="presentation">
       <button className="sheet-scrim" type="button" aria-label="Close" tabIndex={-1} onClick={onClose} />
       <section className="sheet" role="dialog" aria-modal="true" aria-labelledby={titleId}>
@@ -27,6 +30,7 @@ export function Sheet({ title, onClose, children, footer }: { title: string; onC
         <div className="sheet-body">{children}</div>
         {footer && <footer className="sheet-foot">{footer}</footer>}
       </section>
-    </div>
+    </div>,
+    document.body,
   )
 }

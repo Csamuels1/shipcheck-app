@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Archive, Download, LogOut, Rocket, Sparkles, Trash2, X } from 'lucide-react'
 import type { AppData, BillingInfo, Project, ProjectStatus, ProjectType, ViewKey } from '../types'
 import { formatDate } from '../lib/dates'
@@ -292,7 +293,7 @@ export function SettingsView({
         </nav>
       </footer>
 
-      {deleteConfirmOpen && (
+      {deleteConfirmOpen && createPortal(
         <div className="dialog-root" role="presentation">
           <button className="sheet-scrim" type="button" aria-label="Close" tabIndex={-1} onClick={() => setDeleteConfirmOpen(false)} />
           <section className="dialog" role="dialog" aria-modal="true" aria-labelledby="delete-account-title">
@@ -317,7 +318,8 @@ export function SettingsView({
               </button>
             </div>
           </section>
-        </div>
+        </div>,
+        document.body,
       )}
     </section>
   )
