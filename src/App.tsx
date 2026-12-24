@@ -1,4 +1,4 @@
-import { Component, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   AlertTriangle,
   ArrowRight,
@@ -953,8 +953,22 @@ function App() {
     }
   }, [auth.configured, data])
 
+  // Supabase hands out a fresh user object whenever it refreshes the session (for example when the
+  // browser tab regains focus). Load the workspace once per signed-in user id, not once per object,
+  // so switching tabs never flashes the skeleton or reloads the data.
+  const latestAuthUserRef = useRef(auth.user)
   useEffect(() => {
-    if (!auth.configured || !auth.user || auth.isPasswordRecovery) return
+    latestAuthUserRef.current = auth.user
+  }, [auth.user])
+  const loadedWorkspaceUserIdRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!auth.configured || auth.isPasswordRecovery) return
+    if (!signedInUserId) {
+      loadedWorkspaceUserIdRef.current = null
+      return
+    }
+    if (loadedWorkspaceUserIdRef.current === signedInUserId) return
 
     let cancelled = false
     window.setTimeout(() => {
@@ -964,10 +978,12 @@ function App() {
     }, 0)
 
     window.setTimeout(() => {
-      if (cancelled) return
-      loadRemoteWorkspace(auth.user!)
+      const user = latestAuthUserRef.current
+      if (cancelled || !user) return
+      loadRemoteWorkspace(user)
       .then((remoteData) => {
         if (cancelled) return
+        loadedWorkspaceUserIdRef.current = signedInUserId
         setData(applyWorkspaceStreaks(remoteData))
         setShowOnboarding(!remoteData.onboarded)
         setDataError(null)
@@ -986,14 +1002,14 @@ function App() {
     return () => {
       cancelled = true
     }
-  }, [auth.configured, auth.isPasswordRecovery, auth.user])
+  }, [auth.configured, auth.isPasswordRecovery, signedInUserId])
 
   useEffect(() => {
-    if (!auth.configured || !auth.user || auth.isPasswordRecovery || !remoteHydrated || !data.onboarded) return
+    if (!auth.configured || !signedInUserId || auth.isPasswordRecovery || !remoteHydrated || !data.onboarded) return
 
     const timer = window.setTimeout(() => {
       setSaveStatus('saving')
-      saveRemoteWorkspace(data, auth.user!.id)
+      saveRemoteWorkspace(data, signedInUserId)
         .then(() => {
           setSaveStatus('saved')
           window.setTimeout(() => setSaveStatus('idle'), 1800)
@@ -1005,12 +1021,13 @@ function App() {
     }, 500)
 
     return () => window.clearTimeout(timer)
-  }, [auth.configured, auth.isPasswordRecovery, auth.user, data, remoteHydrated])
+  }, [auth.configured, auth.isPasswordRecovery, signedInUserId, data, remoteHydrated])
 
   useEffect(() => {
+    if (auth.configured) return
     const timer = window.setTimeout(() => setIsBooting(false), 350)
     return () => window.clearTimeout(timer)
-  }, [])
+  }, [auth.configured])
 
   useEffect(() => {
     document.title = `ShipCheck - ${view === 'dashboard' ? 'Dashboard' : view === 'logs' ? 'Build Log' : view[0].toUpperCase() + view.slice(1)}`
@@ -1614,6 +1631,10 @@ function App() {
         onSignUp={auth.signUp}
       />
     )
+  }
+
+  if (auth.configured && !remoteHydrated) {
+    return <AppSkeleton />
   }
 
   if (showOnboarding || !data.onboarded || currentPath === '/app/onboarding') {
